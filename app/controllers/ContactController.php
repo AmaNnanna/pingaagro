@@ -13,6 +13,7 @@ class ContactController extends Controller
      */
     public function index()
     {
+        $_SESSION['contact_loaded_at'] = time();
         $data = [
             'title'    => 'Contact Us | ' . SITENAME,
             'metaDesc' => 'Get in touch with Pinga Agro Investment Limited.',
@@ -21,6 +22,49 @@ class ContactController extends Controller
             'old'      => [],  // Repopulate form fields after failed validation
         ];
         $this->view('pages/contact', $data);
+    }
+
+    private function looksLikeSpam(array $d): bool
+    {
+        $msg = strtolower($d['message']);
+
+        // More than one link in the message
+        if (preg_match_all('~https?://|www\.~i', $d['message']) > 1) {
+            return true;
+        }
+
+        // Typical solicitation phrases (tune this list from your real spam)
+        $blocked = [
+            'seo',
+            'backlink',
+            'guest post',
+            'rank your website',
+            'google ranking',
+            'search engine',
+            'website traffic',
+            'web design',
+            'rolls-royce',
+            'casino',
+            'crypto',
+            'bitcoin',
+            'forex',
+            'viagra',
+            'loan offer',
+            'telegram',
+            'whatsapp me',
+        ];
+        foreach ($blocked as $word) {
+            if (str_contains($msg, $word)) {
+                return true;
+            }
+        }
+
+        // Gibberish names: long all-caps runs or digits inside the name
+        if (preg_match('/[A-Z]{12,}/', $d['fullname']) || preg_match('/\d{3,}/', $d['fullname'])) {
+            return true;
+        }
+
+        return false;
     }
 
     /**
@@ -33,6 +77,19 @@ class ContactController extends Controller
         if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
             header('Location: ' . URLROOT . '/contact');
             exit;
+        }
+
+        // ── Bot traps: honeypot + too-fast submission ─────────────
+        $loadedAt = $_SESSION['contact_loaded_at'] ?? 0;
+        if (!empty($_POST['website']) || !$loadedAt || (time() - $loadedAt) < 4) {
+            error_log('[contact-spam] trap tripped from ' . ($_SERVER['REMOTE_ADDR'] ?? '?'));
+            $this->view('pages/contact', [
+                'title' => 'Message Sent | ' . SITENAME,
+                'success' => true,
+                'errors' => [],
+                'old' => [],
+            ]);
+            return;
         }
 
         // ── Sanitise inputs ────────────────────────────────
@@ -63,8 +120,16 @@ class ContactController extends Controller
 
         if (empty($old['message'])) {
             $errors['message'] = 'Please enter a message.';
+        }
+
+        if ($this->contactModel->countRecentByIp($_SERVER['REMOTE_ADDR'] ?? '') >= 3) {
+            $errors['general'] = 'Too many messages sent recently. Please try again later.';
         } elseif (strlen($old['message']) < 20) {
             $errors['message'] = 'Your message is too short — please give us a bit more detail.';
+        }
+        
+        if (!Security::verifyTurnstile($_POST['cf-turnstile-response'] ?? '')) {
+            $errors['general'] = 'Please complete the verification check and try again.';
         }
 
         // ── If errors — go back to form with errors and old values
@@ -76,6 +141,17 @@ class ContactController extends Controller
                 'old'     => $old,
             ];
             $this->view('pages/contact', $data);
+            return;
+        }
+
+        if ($this->looksLikeSpam($old)) {
+            error_log('[contact-spam] filtered: ' . $old['email']);
+            $this->view('pages/contact', [
+                'title' => 'Message Sent | ' . SITENAME,
+                'success' => true,
+                'errors' => [],
+                'old' => [],
+            ]);
             return;
         }
 

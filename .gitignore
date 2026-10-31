@@ -1,7 +1,6 @@
 # Environment and local configuration
 .env
 .env.*
-.htaccess
 .user.ini
 error_log
 php.ini

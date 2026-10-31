@@ -32,6 +32,13 @@ class AdminController extends Controller
         $this->checkSessionTimeout();
     }
 
+    private function requirePost(string $to): void
+    {
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+            $this->redirect($to);
+        }
+    }
+
     /**
      * Call at the top of any method only super admins may use.
      * If finer-grained permissions are added later, only this method —
@@ -145,6 +152,7 @@ class AdminController extends Controller
     // ── LOGOUT ───────────────────────────────────────────────
     public function logout(): void
     {
+        $this->requirePost(URLROOT . '/admin/login');
         session_destroy();
         $this->redirect(URLROOT . '/admin/login');
     }
@@ -300,6 +308,7 @@ class AdminController extends Controller
     public function readcontact(int $id): void
     {
         $this->requireAuth();
+        $this->requirePost(URLROOT . '/admin/contacts');
         $this->contactModel->markAsRead($id);
         $this->redirect(URLROOT . '/admin/contacts');
     }
@@ -348,6 +357,7 @@ class AdminController extends Controller
     public function approvereview(int $id): void
     {
         $this->requireAuth();
+        $this->requirePost(URLROOT . '/admin/reviews');
         $reviewModel = $this->model('Review');
         $reviewModel->updateStatus($id, 'approved');
         $_SESSION['flash'] = ['type' => 'success', 'msg' => 'Review approved and published.'];
@@ -357,6 +367,7 @@ class AdminController extends Controller
     public function rejectreview(int $id): void
     {
         $this->requireAuth();
+        $this->requirePost(URLROOT . '/admin/reviews');
         $reviewModel = $this->model('Review');
         $reviewModel->updateStatus($id, 'rejected');
         $_SESSION['flash'] = ['type' => 'success', 'msg' => 'Review rejected.'];
@@ -414,12 +425,12 @@ class AdminController extends Controller
                 } else {
                     // Preserve original filename but make it safe
                     $originalName = pathinfo($file['name'], PATHINFO_FILENAME);
-                    $ext          = pathinfo($file['name'], PATHINFO_EXTENSION);
+                    $extMap    = ['image/jpeg' => 'jpg', 'image/png' => 'png', 'image/webp' => 'webp'];
 
                     // Sanitise filename — replace spaces and special chars
                     $safeName  = preg_replace('/[^a-zA-Z0-9_-]/', '-', $originalName);
                     $safeName  = preg_replace('/-+/', '-', strtolower(trim($safeName, '-')));
-                    $filename  = $safeName . '-' . time() . '.' . strtolower($ext);
+                    $filename  = $safeName . '-' . time() . '-' . bin2hex(random_bytes(4)) . '.' . $extMap[$mimeType];
 
                     $uploadDir = BASEPATH . 'public/images/gallery/';
 
@@ -523,10 +534,10 @@ class AdminController extends Controller
         }
 
         $originalName = pathinfo($file['name'], PATHINFO_FILENAME);
-        $ext          = pathinfo($file['name'], PATHINFO_EXTENSION);
+        $extMap    = ['image/jpeg' => 'jpg', 'image/png' => 'png', 'image/webp' => 'webp', 'image/gif' => 'gif'];
         $safeName     = preg_replace('/[^a-zA-Z0-9_-]/', '-', $originalName);
         $safeName     = preg_replace('/-+/', '-', strtolower(trim($safeName, '-')));
-        $filename     = $safeName . '-' . time() . '.' . strtolower($ext);
+        $filename     = $safeName . '-' . time() . '-' . bin2hex(random_bytes(4)) . '.' . $extMap[$mimeType];
 
         $uploadDir = BASEPATH . 'public/images/posts/content/';
         if (!is_dir($uploadDir)) {
@@ -584,10 +595,10 @@ class AdminController extends Controller
         }
 
         $originalName = pathinfo($file['name'], PATHINFO_FILENAME);
-        $ext          = pathinfo($file['name'], PATHINFO_EXTENSION);
+        $extMap       = ['video/mp4' => 'mp4', 'video/webm' => 'webm'];
         $safeName     = preg_replace('/[^a-zA-Z0-9_-]/', '-', $originalName);
         $safeName     = preg_replace('/-+/', '-', strtolower(trim($safeName, '-')));
-        $filename     = $safeName . '-' . time() . '.' . strtolower($ext);
+        $filename     = $safeName . '-' . time() . '-' . bin2hex(random_bytes(4)) . '.' . $extMap[$mimeType];
 
         $uploadDir = BASEPATH . 'public/videos/posts/';
         if (!is_dir($uploadDir)) {

@@ -93,9 +93,12 @@
             <div class="sidebar-footer">
                 <div class="sidebar-user-name"><?= htmlspecialchars($adminName) ?></div>
                 <div class="sidebar-user-email"><?= htmlspecialchars($adminEmail) ?></div>
-                <a href="<?= URLROOT ?>/admin/logout" class="sidebar-logout">
-                    <span>🚪</span> Sign Out
-                </a>
+                <form action="<?= URLROOT ?>/admin/logout" method="POST" style="margin:0">
+                    <?= Security::csrfField() ?>
+                    <button type="submit">
+                        <span>🚪</span> Sign Out
+                    </button>
+                </form>
             </div>
 
         </aside>

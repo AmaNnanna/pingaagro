@@ -213,4 +213,26 @@ class Security
             self::cleanNode($child, $allowedTags, $stripEntirely, $allowedAttrs, $allowedIframeHosts);
         }
     }
+
+    public static function verifyTurnstile(string $token): bool
+    {
+        if ($token === '' || TURNSTILE_SECRET === '') {
+            return false;
+        }
+        $ch = curl_init('https://challenges.cloudflare.com/turnstile/v0/siteverify');
+        curl_setopt_array($ch, [
+            CURLOPT_POST           => true,
+            CURLOPT_RETURNTRANSFER => true,
+            CURLOPT_TIMEOUT        => 5,
+            CURLOPT_POSTFIELDS     => http_build_query([
+                'secret'   => TURNSTILE_SECRET,
+                'response' => $token,
+                'remoteip' => $_SERVER['REMOTE_ADDR'] ?? '',
+            ]),
+        ]);
+        $res  = curl_exec($ch);
+        curl_close($ch);
+        $json = json_decode($res ?: '', true);
+        return !empty($json['success']);
+    }
 }

@@ -39,7 +39,7 @@
                             <td>
                                 <div style="font-size:0.8rem;">
                                     <a href="mailto:<?= htmlspecialchars($c->email) ?>"
-                                       style="color:var(--a-green-dark);">
+                                        style="color:var(--a-green-dark);">
                                         <?= htmlspecialchars($c->email) ?>
                                     </a>
                                 </div>
@@ -69,10 +69,12 @@
                             <td>
                                 <div class="action-btns">
                                     <a href="mailto:<?= htmlspecialchars($c->email) ?>?subject=Re: Your enquiry to Pinga Agro"
-                                       class="btn-action btn-action--edit">Reply</a>
+                                        class="btn-action btn-action--edit">Reply</a>
                                     <?php if ($c->status === 'unread'): ?>
-                                        <a href="<?= URLROOT ?>/admin/readcontact/<?= $c->id ?>"
-                                           class="btn-action btn-action--read">Mark Read</a>
+                                        <form action="<?= URLROOT ?>/admin/readcontact/<?= (int)$c->id ?>" method="POST" class="inline-form">
+                                            <?= Security::csrfField() ?>
+                                            <button type="submit" class="btn-action btn-action--read">Mark Read</button>
+                                        </form>
                                     <?php endif; ?>
                                 </div>
                             </td>

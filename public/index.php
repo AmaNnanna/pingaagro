@@ -1,6 +1,6 @@
 <?php
-ini_set('display_errors', 1);
-error_reporting(E_ALL);
+// ini_set('display_errors', 1);
+// error_reporting(E_ALL);
 
 define('BASEPATH', dirname(__DIR__) . DIRECTORY_SEPARATOR);
 define('APPPATH',  BASEPATH . 'app' . DIRECTORY_SEPARATOR);

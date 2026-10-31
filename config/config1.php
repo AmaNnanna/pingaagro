@@ -60,6 +60,10 @@ define('ADMIN_EMAIL', getenv('ADMIN_EMAIL'));
 define('FROM_EMAIL', getenv('FROM_EMAIL'));
 define('FROM_NAME',   'Pinga Agro Ltd');
 
+// ── reCAPTCHA / Turnstile ───────────────────────────────────
+define('TURNSTILE_SITEKEY', getenv('SITE_KEY') ?: '');
+define('TURNSTILE_SECRET',  getenv('SECRET_KEY')  ?: '');
+
 // ── Security Headers ────────────────────────────────────────
 if (ENVIRONMENT === 'production') {
 
@@ -72,11 +76,11 @@ if (ENVIRONMENT === 'production') {
     header(
         "Content-Security-Policy: "
             . "default-src 'self'; "
-            . "script-src 'self' 'unsafe-inline' https://fonts.googleapis.com; "
+            . "script-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://challenges.cloudflare.com; "
             . "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://fonts.gstatic.com; "
             . "font-src 'self' https://fonts.gstatic.com; "
             . "img-src 'self' data:; "
-            . "frame-src https://www.youtube.com https://player.vimeo.com; "
+            . "frame-src https://www.youtube.com https://player.vimeo.com https://challenges.cloudflare.com; "
             . "connect-src 'self';"
     );
 

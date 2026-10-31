@@ -46,7 +46,7 @@
                             <td>
                                 <?php if ($r->image): ?>
                                     <img src="<?= URLROOT ?>/images/reviews/<?= htmlspecialchars($r->image) ?>"
-                                         style="width:40px;height:40px;border-radius:50%;object-fit:cover;">
+                                        style="width:40px;height:40px;border-radius:50%;object-fit:cover;">
                                 <?php else: ?>
                                     <span style="color:var(--a-text-muted);font-size:0.8rem;">None</span>
                                 <?php endif; ?>
@@ -62,12 +62,16 @@
                             <td>
                                 <div class="action-btns">
                                     <?php if ($r->status !== 'approved'): ?>
-                                        <a href="<?= URLROOT ?>/admin/approvereview/<?= $r->id ?>"
-                                           class="btn-action btn-action--edit">Approve</a>
+                                        <form action="<?= URLROOT ?>/admin/approvereview/<?= (int)$r->id ?>" method="POST" class="inline-form">
+                                            <?= Security::csrfField() ?>
+                                            <button type="submit" class="btn-action btn-action--edit">Approve</button>
+                                        </form>
                                     <?php endif; ?>
                                     <?php if ($r->status !== 'rejected'): ?>
-                                        <a href="<?= URLROOT ?>/admin/rejectreview/<?= $r->id ?>"
-                                           class="btn-action btn-action--delete">Reject</a>
+                                        <form action="<?= URLROOT ?>/admin/rejectreview/<?= (int)$r->id ?>" method="POST" class="inline-form">
+                                            <?= Security::csrfField() ?>
+                                            <button type="submit" class="btn-action btn-action--delete">Reject</button>
+                                        </form>
                                     <?php endif; ?>
                                 </div>
                             </td>

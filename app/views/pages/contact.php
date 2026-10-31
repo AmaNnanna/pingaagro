@@ -47,6 +47,11 @@
 
                         <?= Security::csrfField() ?>
 
+                        <div style="position:absolute; left:-9999px;" aria-hidden="true">
+                            <label for="website">Leave this field empty</label>
+                            <input type="text" id="website" name="website" tabindex="-1" autocomplete="off">
+                        </div>
+
                         <div class="form-row">
                             <div class="form-group <?= !empty($errors['fullname']) ? 'form-group--error' : '' ?>">
                                 <label for="fullname">Full Name <span class="required">*</span></label>
@@ -109,6 +114,9 @@
                                 <span class="form-error"><?= htmlspecialchars($errors['message']) ?></span>
                             <?php endif; ?>
                         </div>
+
+                        <div class="cf-turnstile" data-sitekey="<?= TURNSTILE_SITEKEY ?>"></div>
+                        <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
 
                         <button type="submit" class="btn btn-primary"
                             style="width:100%;justify-content:center;padding:1rem;">

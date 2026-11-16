@@ -122,12 +122,12 @@ class ContactController extends Controller
             $errors['message'] = 'Please enter a message.';
         }
 
-        if ($this->contactModel->countRecentByIp($_SERVER['REMOTE_ADDR'] ?? '') >= 3) {
+        if ($this->contactModel->countRecentByIp(Security::clientIp()) >= 3) {
             $errors['general'] = 'Too many messages sent recently. Please try again later.';
         } elseif (strlen($old['message']) < 20) {
             $errors['message'] = 'Your message is too short — please give us a bit more detail.';
         }
-        
+
         if (!Security::verifyTurnstile($_POST['cf-turnstile-response'] ?? '')) {
             $errors['general'] = 'Please complete the verification check and try again.';
         }
@@ -156,6 +156,7 @@ class ContactController extends Controller
         }
 
         // ── Save to database ───────────────────────────────────────
+        $old['ip_address'] = Security::clientIp();
         $saved = $this->contactModel->saveSubmission($old);
 
         if ($saved) {

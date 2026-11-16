@@ -168,7 +168,8 @@
             <div class="team-card reveal">
                 <div class="team-card__photo">
                     <img src="<?= URLROOT ?>/images/team/ugochi-anajekwu.jpg"
-                        alt="Ugochi Anajekwu">
+                        alt="Ugochi Anajekwu"
+                        style="--photo-pos: center 10%">
                 </div>
                 <div class="team-card__info">
                     <h4>Ugochi Anajekwu</h4>

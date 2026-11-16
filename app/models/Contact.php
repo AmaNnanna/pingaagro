@@ -24,7 +24,7 @@ class Contact extends Model
             $data['phone']  ?? null,
             $data['subject'] ?? null,
             $data['message'],
-            $data['ip_address'],
+            $data['ip_address'] ?? null,
         ]);
     }
 

@@ -1136,3 +1136,15 @@ ul {
 body.admin-no-scroll {
     overflow: hidden;
 }
+
+.inline-form {
+    display: inline;
+    margin : 0;
+}
+
+button.btn-action,
+button.sidebar-logout {
+    font  : inherit;
+    cursor: pointer;
+    border: none;
+}

@@ -214,6 +214,16 @@ class Security
         }
     }
 
+    public static function clientIp(): string
+    {
+        $ip = $_SERVER['REMOTE_ADDR'] ?? '';
+        // Only trust the Cloudflare header if the site is really proxied
+        if (getenv('BEHIND_CLOUDFLARE') === '1' && !empty($_SERVER['HTTP_CF_CONNECTING_IP'])) {
+            $ip = $_SERVER['HTTP_CF_CONNECTING_IP'];
+        }
+        return filter_var($ip, FILTER_VALIDATE_IP) ? $ip : '';
+    }
+
     public static function verifyTurnstile(string $token): bool
     {
         if ($token === '' || TURNSTILE_SECRET === '') {

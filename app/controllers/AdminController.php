@@ -154,7 +154,7 @@ class AdminController extends Controller
     {
         $this->requirePost(URLROOT . '/admin/login');
         session_destroy();
-        $this->redirect(URLROOT . '/admin/login');
+        $this->sessionExpired(URLROOT . '/admin/login');
     }
 
     // ── POSTS LIST ───────────────────────────────────────────
@@ -173,6 +173,55 @@ class AdminController extends Controller
         unset($_SESSION['flash']);
 
         $this->view('admin/posts/index', $data, 'admin');
+    }
+
+    // ── KEEP-ALIVE ───────────────────────────────────────────
+    // The post editor pings this while someone is actively writing, so a
+    // long article doesn't get logged out mid-way.
+    public function keepalive(): void
+    {
+        $this->requireAuth();
+        header('Content-Type: application/json');
+        echo json_encode(['ok' => true]);
+        exit;
+    }
+
+    // ── PUBLISH / UNPUBLISH (one click from the posts list) ──
+    public function togglepoststatus(int $id): void
+    {
+        $this->requireAuth();
+        $this->requirePost(URLROOT . '/admin/posts');
+
+        $post = $this->postModel->adminGetPostById($id);
+        if (!$post) {
+            $_SESSION['flash'] = ['type' => 'error', 'msg' => 'Post not found.'];
+            $this->redirect(URLROOT . '/admin/posts');
+        }
+
+        $newStatus = ($post->status === 'published') ? 'draft' : 'published';
+
+        if ($this->postModel->adminSetStatus($id, $newStatus)) {
+            $_SESSION['flash'] = ['type' => 'success', 'msg' => $newStatus === 'published'
+                ? 'Post published. It is now live on the site.'
+                : 'Post moved back to draft. It is no longer visible on the site.'];
+        } else {
+            $_SESSION['flash'] = ['type' => 'error', 'msg' => 'Could not change the post status.'];
+        }
+
+        $this->redirect(URLROOT . '/admin/posts');
+    }
+
+    /**
+     * Status from the form. The "Publish now" button always wins;
+     * anything unexpected falls back to draft.
+     */
+    private function postedStatus(): string
+    {
+        if (!empty($_POST['publish_now'])) {
+            return 'published';
+        }
+        $status = $_POST['status'] ?? 'draft';
+        return in_array($status, ['draft', 'published'], true) ? $status : 'draft';
     }
 
     // ── CREATE POST ──────────────────────────────────────────
@@ -194,17 +243,19 @@ class AdminController extends Controller
                 'slug'           => trim($_POST['slug']           ?? ''),
                 'excerpt'        => trim($_POST['excerpt']        ?? ''),
                 'body'           => Security::sanitizeHtml($_POST['body'] ?? ''),
-                'category_id'   => (int)($_POST['category_id']  ?? 0),
+                'category_id'   => (int)($_POST['category_id']  ?? 0) ?: null,
                 'featured_image' => trim($_POST['featured_image'] ?? ''),
-                'author'         => trim($_POST['author']         ?? 'Pinga Agro Team'),
-                'status'         => $_POST['status']              ?? 'draft',
+                'author'         => trim($_POST['author'] ?? '') ?: 'Pinga Agro Team',
+                'status'         => $this->postedStatus(),
             ];
             $data['old'] = $old;
             $errors = $this->validatePost($old);
 
             if (empty($errors)) {
                 if ($this->postModel->adminCreatePost($old)) {
-                    $_SESSION['flash'] = ['type' => 'success', 'msg' => 'Post created successfully.'];
+                    $_SESSION['flash'] = ['type' => 'success', 'msg' => $old['status'] === 'published'
+                        ? 'Post published. It is now live on the site.'
+                        : 'Draft saved. It is not visible on the site yet — click Publish in the list when you are ready.'];
                     $this->redirect(URLROOT . '/admin/posts');
                 } else {
                     $errors['general'] = 'Failed to save the post. Please try again.';
@@ -242,16 +293,19 @@ class AdminController extends Controller
                 'slug'           => trim($_POST['slug']           ?? ''),
                 'excerpt'        => trim($_POST['excerpt']        ?? ''),
                 'body'           => Security::sanitizeHtml($_POST['body'] ?? ''),
-                'category_id'   => (int)($_POST['category_id']  ?? 0),
+                'category_id'   => (int)($_POST['category_id']  ?? 0) ?: null,
                 'featured_image' => trim($_POST['featured_image'] ?? ''),
-                'author'         => trim($_POST['author']         ?? 'Pinga Agro Team'),
-                'status'         => $_POST['status']              ?? 'draft',
+                'author'         => trim($_POST['author'] ?? '') ?: 'Pinga Agro Team',
+                'status'         => $this->postedStatus(),
             ];
-            $errors = $this->validatePost($updated, $id);
+            $errors = $this->validatePost($updated, $id, $post->featured_image ?? '');
 
             if (empty($errors)) {
                 if ($this->postModel->adminUpdatePost($id, $updated)) {
-                    $_SESSION['flash'] = ['type' => 'success', 'msg' => 'Post updated successfully.'];
+                    $nowLive = ($post->status !== 'published' && $updated['status'] === 'published');
+                    $_SESSION['flash'] = ['type' => 'success', 'msg' => $nowLive
+                        ? 'Post published. It is now live on the site.'
+                        : 'Post updated successfully.'];
                     $this->redirect(URLROOT . '/admin/posts');
                 } else {
                     $errors['general'] = 'Failed to update the post. Please try again.';
@@ -314,7 +368,7 @@ class AdminController extends Controller
     }
 
     // ── POST VALIDATION (shared by create and edit) ───────────
-    private function validatePost(array $data, int $excludeId = 0): array
+    private function validatePost(array $data, int $excludeId = 0, string $currentImage = ''): array
     {
         $errors = [];
 
@@ -330,8 +384,18 @@ class AdminController extends Controller
             $errors['slug'] = 'This slug is already in use. Please choose another.';
         }
 
-        if (empty(strip_tags($data['body']))) {
+        if (empty(strip_tags($data['body'])) && stripos($data['body'], '<img') === false) {
             $errors['body'] = 'Post content is required.';
+        }
+
+        // Featured image: a plain file name inside public/images/posts/
+        $img = $data['featured_image'] ?? '';
+        if ($img !== '' && $img !== $currentImage) {
+            if (!preg_match('#^[A-Za-z0-9][A-Za-z0-9._/-]*$#', $img) || strpos($img, '..') !== false) {
+                $errors['featured_image'] = 'Use a simple file name such as poultry-farm.jpg (letters, numbers, dots and dashes only).';
+            } elseif (!is_file(BASEPATH . 'public/images/posts/' . $img)) {
+                $errors['featured_image'] = 'No file with that name was found in public/images/posts/. Use the Upload button, or check the spelling.';
+            }
         }
 
         return $errors;
@@ -497,9 +561,30 @@ class AdminController extends Controller
      * won't show up on the gallery page, only inside whichever post
      * it's inserted into.
      */
-    public function uploadposteditorimage(): void
+        public function uploadposteditorimage(): void
     {
         $this->requireAuth();
+        $this->processImageUpload('content/');
+    }
+
+    /**
+     * AJAX endpoint for the "Banner image" upload button on the post
+     * form. Saves straight into public/images/posts/ and returns the
+     * file name to store.
+     */
+    public function uploadfeaturedimage(): void
+    {
+        $this->requireAuth();
+        $this->processImageUpload('');
+    }
+
+    /**
+     * Shared by both image endpoints. $subDir is '' (banner images) or
+     * 'content/' (images inside the article body), relative to
+     * public/images/posts/.
+     */
+    private function processImageUpload(string $subDir): void
+    {
         header('Content-Type: application/json');
 
         if ($_SERVER['REQUEST_METHOD'] !== 'POST' || empty($_FILES['image']['name'])) {
@@ -513,7 +598,10 @@ class AdminController extends Controller
 
         if ($file['error'] !== UPLOAD_ERR_OK) {
             http_response_code(400);
-            echo json_encode(['error' => 'Upload failed. Please try again.']);
+            $tooBig = in_array($file['error'], [UPLOAD_ERR_INI_SIZE, UPLOAD_ERR_FORM_SIZE], true);
+            echo json_encode(['error' => $tooBig
+                ? 'That image is larger than this server allows. Compress it (under 1MB is safest) and try again.'
+                : 'Upload failed. Please try again.']);
             exit;
         }
 
@@ -534,12 +622,15 @@ class AdminController extends Controller
         }
 
         $originalName = pathinfo($file['name'], PATHINFO_FILENAME);
-        $extMap    = ['image/jpeg' => 'jpg', 'image/png' => 'png', 'image/webp' => 'webp', 'image/gif' => 'gif'];
+        $extMap       = ['image/jpeg' => 'jpg', 'image/png' => 'png', 'image/webp' => 'webp', 'image/gif' => 'gif'];
         $safeName     = preg_replace('/[^a-zA-Z0-9_-]/', '-', $originalName);
         $safeName     = preg_replace('/-+/', '-', strtolower(trim($safeName, '-')));
+        if ($safeName === '') {
+            $safeName = 'image';
+        }
         $filename     = $safeName . '-' . time() . '-' . bin2hex(random_bytes(4)) . '.' . $extMap[$mimeType];
 
-        $uploadDir = BASEPATH . 'public/images/posts/content/';
+        $uploadDir = BASEPATH . 'public/images/posts/' . $subDir;
         if (!is_dir($uploadDir)) {
             mkdir($uploadDir, 0755, true);
         }
@@ -550,7 +641,10 @@ class AdminController extends Controller
             exit;
         }
 
-        echo json_encode(['url' => URLROOT . '/images/posts/content/' . $filename]);
+        echo json_encode([
+            'url'      => URLROOT . '/images/posts/' . $subDir . $filename,
+            'filename' => $subDir . $filename,
+        ]);
         exit;
     }
 

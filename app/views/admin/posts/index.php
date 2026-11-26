@@ -58,6 +58,13 @@
                                     <a href="<?= URLROOT ?>/admin/editpost/<?= $post->id ?>"
                                         class="btn-action btn-action--edit">Edit</a>
 
+                                    <form action="<?= URLROOT ?>/admin/togglepoststatus/<?= $post->id ?>" method="POST">
+                                        <?= Security::csrfField() ?>
+                                        <button type="submit" class="btn-action btn-action--<?= $post->status === 'published' ? 'edit' : 'read' ?>">
+                                            <?= $post->status === 'published' ? 'Unpublish' : 'Publish' ?>
+                                        </button>
+                                    </form>
+
                                     <form action="<?= URLROOT ?>/admin/deletepost/<?= $post->id ?>"
                                         method="POST"
                                         onsubmit="return confirm('Delete \'<?= htmlspecialchars(addslashes($post->title)) ?>\'? This cannot be undone.')">

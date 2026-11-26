@@ -56,6 +56,20 @@ class App
         // The only exception is the file upload which uses multipart/form-data
         // — CSRF tokens work fine with enctype="multipart/form-data" too.
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+            // A file bigger than the server's post_max_size arrives with
+            // $_POST and $_FILES completely empty, which would otherwise
+            // look like a CSRF failure. Say what really happened.
+            if (empty($_POST) && empty($_FILES) && (int)($_SERVER['CONTENT_LENGTH'] ?? 0) > 0) {
+                http_response_code(413);
+                $msg = 'That upload is larger than this server allows (limit: '
+                    . ini_get('post_max_size') . '). Please use a smaller file.';
+                if (strtolower($_SERVER['HTTP_X_REQUESTED_WITH'] ?? '') === 'xmlhttprequest') {
+                    header('Content-Type: application/json');
+                    echo json_encode(['error' => $msg]);
+                    exit;
+                }
+                die($msg);
+            }
             Security::verifyCsrf();
         }
 

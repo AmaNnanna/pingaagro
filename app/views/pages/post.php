@@ -31,7 +31,7 @@
         <div class="post-layout">
 
             <!-- Article -->
-            <article class="post-body reveal">
+            <article class="post-body">
 
                 <!-- Featured Image -->
                 <?php if ($post->featured_image): ?>

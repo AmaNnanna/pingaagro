@@ -89,9 +89,13 @@
                         <input type="text" id="author" name="author"
                             value="<?= htmlspecialchars($old['author'] ?? 'Pinga Agro Team') ?>">
                     </div>
-                    <button type="submit" class="btn-admin btn-admin--primary"
+                    <button type="submit" class="btn-admin btn-admin--ghost"
                         style="width:100%;justify-content:center;margin-top:0.5rem;">
-                        💾 Save Post
+                        💾 Save (keep chosen status)
+                    </button>
+                    <button type="submit" name="publish_now" value="1" class="btn-admin btn-admin--primary"
+                        style="width:100%;justify-content:center;margin-top:0.5rem;">
+                        🚀 Publish now
                     </button>
                 </div>
 
@@ -115,14 +119,19 @@
                 <!-- Featured Image Panel -->
                 <div class="sidebar-panel">
                     <h4>Featured Image</h4>
-                    <div class="form-field">
-                        <label for="featured_image">Image Filename</label>
+                    <div class="form-field <?= !empty($errors['featured_image']) ? 'form-field--error' : '' ?>">
+                        <label for="featured_image">Banner image</label>
+                        <img id="featuredImagePreview" alt="Banner preview"
+                            style="display:none;width:100%;max-height:160px;object-fit:cover;border-radius:6px;margin-bottom:0.5rem;">
+                        <input type="file" id="featuredImageFile" accept="image/jpeg,image/png,image/webp,image/gif">
+                        <span class="form-hint">Upload a picture (JPG, PNG or WebP, max 5MB). Its file name fills in below.</span>
                         <input type="text" id="featured_image" name="featured_image"
                             value="<?= htmlspecialchars($old['featured_image'] ?? '') ?>"
-                            placeholder="e.g. poultry-industry.jpg">
-                        <span class="form-hint">
-                            Upload image to <code>public/images/posts/</code> then enter the filename here.
-                        </span>
+                            placeholder="e.g. poultry-industry.jpg" style="margin-top:0.5rem;">
+                        <span class="form-hint" id="featuredImageMessage" style="color:#C62828;"></span>
+                        <?php if (!empty($errors['featured_image'])): ?>
+                            <span class="form-error"><?= htmlspecialchars($errors['featured_image']) ?></span>
+                        <?php endif; ?>
                     </div>
                 </div>
 
@@ -190,7 +199,9 @@
 
 <!-- Quill JS -->
 <script src="<?= URLROOT ?>/vendor/quill/quill.min.js"></script>
-<script>window.URLROOT = <?= json_encode(URLROOT) ?>;</script>
+<script>
+    window.URLROOT = <?= json_encode(URLROOT) ?>;
+</script>
 <script src="<?= URLROOT ?>/js/post-editor.js"></script>
 
 <script>

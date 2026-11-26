@@ -48,6 +48,11 @@ class Security
         // hash_equals prevents timing attacks
         if (empty($submitted) || !hash_equals($expected, $submitted)) {
             http_response_code(403);
+            if (strtolower($_SERVER['HTTP_X_REQUESTED_WITH'] ?? '') === 'xmlhttprequest') {
+                header('Content-Type: application/json');
+                echo json_encode(['error' => 'Your session has expired or this page is out of date. Copy your text, reload the page and try again.']);
+                exit;
+            }
             die('Invalid request. Please go back and try again.');
         }
     }

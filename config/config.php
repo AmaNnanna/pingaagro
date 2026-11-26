@@ -99,3 +99,6 @@ if (ENVIRONMENT === 'production') {
     // Remove PHP version from headers
     header_remove('X-Powered-By');
 }
+
+// UPDATE posts SET created_at = '2026-10-05 09:00:00'
+// WHERE slug = 'agribusiness-community-development-nigeria';
